@@ -51,6 +51,10 @@ sudo rpm -ivh --nodeps package/rpm/*/scf-security-*.rpm
 
 本项目遵循 Mulan PSL v2 许可证协议，详情请见 [LICENSE](LICENSE) 文件。
 
+#### 版权声明
+
+Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+
 #### 参与贡献
 
 1.  Fork 本仓库

@@ -51,6 +51,10 @@ Secure Communication Framework (SCF) provides the secure communication framework
 
 This project is released under Mulan PSL v2. For details, see [LICENSE](LICENSE).
 
+## Copyright
+
+Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+
 ## Contribution
 
 1. Fork this repository.

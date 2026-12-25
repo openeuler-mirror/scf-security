@@ -1,0 +1,75 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2025. All rights reserved.
+# Secure Communication Framework is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan
+# PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+# KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+# NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
+name: scf-security_test
+
+on:
+  push:
+    branches:
+      - master
+  schedule:
+    - cron: "0 2 * * *"
+
+env:
+  pr_id: ${{ atomgit.event.pull_request.number }}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  enable: true
+  max: 3
+  exceed-action: QUEUE
+
+permissions:
+  repository: read
+  pr: write
+
+stages:
+  ut_stage:
+    name: UT
+    jobs:
+      scf-security_ut:
+        name: scf-security_ut
+        runs-on: [self-hosted, openeuler, x86, cpu=16]
+        container:
+          image: swr.cn-north-4.myhuaweicloud.com/jh-partner-collab/beiming-openeuler-24.03-lts-sp3-x86_64:v2
+        steps:
+          # 用例依赖当前源码中的 RBAC 接口，因此构建本仓库源码，
+          # 不使用已发布 RPM（其头文件缺少相关接口会导致编译失败）。
+          - name: Checkout Source Code
+            run: git clone --depth 1 -b master https://gitcode.com/openeuler/scf-security.git /tmp/src/scf-security
+          - name: Build scf-security
+            run: |
+                set -eux
+                sudo dnf install -y gcc-c++ make cmake libboundscheck rapidjson-devel openssl-devel
+                cd /tmp/src/scf-security
+                cmake -S . -B build \
+                    -DBUILD_TEST=Off \
+                    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+                    -DDOWNLOAD_DEPENDENCY=Off \
+                    -DBUILD_FUZZ=Off \
+                    -DCMAKE_INSTALL_PREFIX="$PWD/output"
+                cmake --build build --parallel "$(nproc)"
+                cmake --install build
+          - name: UT scf-security
+            run: |
+                set -eux
+                sudo dnf install -y gmock-devel libasan openssl
+                cd /tmp/src/scf-security/scf-auto
+                ls -al
+                lib_path=$(find /tmp/src/scf-security/output -name 'libscf.so' -print -quit)
+                test -n "${lib_path}"
+                export LD_LIBRARY_PATH="$(dirname "${lib_path}"):${LD_LIBRARY_PATH:-}"
+                export SCF_INCLUDE_DIR=/tmp/src/scf-security/output/include
+                export SCF_LIBRARY="${lib_path}"
+                bash scripts/run_tests.sh
